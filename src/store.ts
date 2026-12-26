@@ -2,7 +2,8 @@ import pg from 'pg';
 import { DEFAULT_SETTINGS, type Item, type Settings } from './types.js';
 
 export interface Known { id: string; source: string; kind: string; title: string; url: string }
-export interface Listed extends Item { firstSeen: string }
+/** foundAt: when it appeared, unless it was already there on our first read of the site. */
+export interface Listed extends Item { foundAt?: string }
 export interface SourceState { name: string; seeded: boolean; lastOk?: string; lastError?: string; found: number }
 export interface Chat { id: string; settings: Settings }
 
@@ -79,10 +80,10 @@ export class PgStore implements Store {
   }
   async announced(ids: string[]) { await this.q('update items set announced_at = now() where id = any($1)', [ids]); }
   async open() {
-    const r = await this.q<{ data: Item; first_seen: Date }>(`select i.data, i.first_seen from items i join sources s on s.name = i.source
+    const r = await this.q<{ data: Item; first_seen: Date; announce: boolean }>(`select i.data, i.first_seen, i.announce from items i join sources s on s.name = i.source
       where i.last_seen >= s.last_ok - interval '5 minutes'
         and (i.data->>'deadline' is null or (i.data->>'deadline')::timestamptz > now())`);
-    return r.map((x) => ({ ...x.data, firstSeen: x.first_seen.toISOString() }));
+    return r.map((x) => ({ ...x.data, foundAt: x.announce ? x.first_seen.toISOString() : undefined }));
   }
   async subscribe(chat: string) {
     const [old] = await this.q<{ settings: Partial<Settings>; active: boolean }>('select settings, active from chats where id = $1', [chat]);

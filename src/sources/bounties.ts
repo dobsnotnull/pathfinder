@@ -82,7 +82,7 @@ const code4rena: Source = {
     if (!all.length) throw new Error('no audits on the page');
     return all.filter((a) => a.status !== 'Completed' && Date.parse(a.endTime) > Date.now()).map((a): Item => ({
       id: `code4rena:${a.uid || a.slug}`, source: 'code4rena', kind: 'audit', title: clean(a.title), url: `https://code4rena.com/audits/${a.slug}`, topics: ['web3'],
-      prize: clean(a.formattedAmount).replace(/^\$\$/, '$') || undefined, launchedAt: iso(a.startTime), deadline: iso(a.endTime),
+      prize: clean(a.formattedAmount).replace(/^\$+/, '$') || undefined, launchedAt: iso(a.startTime), deadline: iso(a.endTime),
     }));
   },
 };

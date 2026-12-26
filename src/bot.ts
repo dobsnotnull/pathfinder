@@ -1,6 +1,7 @@
 import { autoRetry } from '@grammyjs/auto-retry';
 import { Bot, GrammyError, InlineKeyboard, type Context } from 'grammy';
 import { card, digest, wants } from './messages.js';
+import { Seen } from './scan.js';
 import { labelOf, sources } from './sources/index.js';
 import type { Listed, Store } from './store.js';
 import type { Item, Settings } from './types.js';
@@ -13,14 +14,22 @@ const SWITCHES: [keyof Settings, string][] = [
   ['ai', '🤖 AI hackathons'], ['web3', '⛓ Web3 hackathons'], ['other', '🧩 Other hackathons'], ['irl', '📍 In-person events'], ['bounty', '🐞 Bug bounties'], ['audit', '🔍 Audit contests'],
 ];
 
+/** The organiser's own page comes before an aggregator's copy. */
+const rank = (i: Item) => sources.findIndex((x) => x.name === i.source);
+
 export const pick = (all: Listed[], view: View, s: Settings, now = Date.now()): Listed[] => {
   const end = (i: Item) => (i.deadline ? Date.parse(i.deadline) : Infinity);
-  const born = (i: Listed) => i.launchedAt ?? i.firstSeen;
-  const mine = all.filter((i) => wants(s, i));
+  const born = (i: Listed) => i.launchedAt ?? i.foundAt ?? '';
+  const seen = new Seen([]);
+  const mine = [...all].sort((a, b) => rank(a) - rank(b)).filter((i) => {
+    if (!wants(s, i) || seen.duplicate(i)) return false;
+    seen.add(i);
+    return true;
+  });
   if (view === 'closing') return mine.filter((i) => end(i) - now < 7 * 86_400_000).sort((a, b) => end(a) - end(b));
   if (view === 'bounties') return mine.filter((i) => i.kind !== 'hackathon').sort((a, b) => born(b).localeCompare(born(a)));
   // Without a deadline, an old one is most likely over.
-  return mine.filter((i) => i.kind === 'hackathon' && (i.deadline || now - Date.parse(born(i)) < YEAR)).sort((a, b) => (end(a) === end(b) ? 0 : end(a) - end(b)));
+  return mine.filter((i) => i.kind === 'hackathon' && (i.deadline || !born(i) || now - Date.parse(born(i)) < YEAR)).sort((a, b) => (end(a) === end(b) ? 0 : end(a) - end(b)));
 };
 
 const TITLES: Record<View, [string, string]> = {

@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
 import { parseHours } from '../src/config.js';
+import { pick } from '../src/bot.js';
+import type { Listed } from '../src/store.js';
 import { card, digest, wants } from '../src/messages.js';
 import { findAll, nextRows } from '../src/payload.js';
 import { currentSlot, partOfDay } from '../src/slots.js';
@@ -80,3 +82,16 @@ test('site text is escaped and long digests are split', () => {
 });
 
 test('source names are unique', () => expect(new Set(sources.map((s) => s.name)).size).toBe(sources.length));
+
+test('lists: no repeats, newest programs first, unknown dates last', () => {
+  const b = (id: string, more: Partial<Listed>): Listed => ({ ...base, id, source: id.split(':')[0]!, url: `https://x.test/${id}`, title: id, kind: 'bounty', ...more });
+  const all = [b('hackerone:old', {}), b('immunefi:dec', { launchedAt: '2026-12-17T00:00:00Z' }), b('hackerone:fresh', { foundAt: '2026-12-26T00:00:00Z' })];
+  expect(pick(all, 'bounties', DEFAULT_SETTINGS).map((i) => i.id)).toEqual(['hackerone:fresh', 'immunefi:dec', 'hackerone:old']);
+  const h = [b('hacklist:1', { kind: 'hackathon', title: 'Neuro AI!' }), b('devpost:1', { kind: 'hackathon', title: 'NeuroAI' })];
+  expect(pick(h, 'hackathons', DEFAULT_SETTINGS).map((i) => i.id)).toEqual(['devpost:1']);
+});
+
+test('a price that React escaped reads normally', () => {
+  const html = `<script>self.__next_f.push([1,${JSON.stringify('1:{"amount":"$$50"}\n')}])</script>`;
+  expect(nextRows(html)).toEqual([{ amount: '$50' }]);
+});

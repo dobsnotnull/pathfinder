@@ -27,7 +27,8 @@ export function nextRows(html: string): Json[] {
     const end = jsonEnd(s, at);
     if (end < 0) continue;
     try {
-      rows.push(JSON.parse(s.slice(at, end)));
+      // React writes a text that starts with "$" as "$$".
+      rows.push(JSON.parse(s.slice(at, end), (_k, v: Json) => (typeof v === 'string' && v.startsWith('$$') ? v.slice(1) : v)));
       open.lastIndex = end;
     } catch {
       // Part of a longer text, not a row.

@@ -18,7 +18,7 @@ export class MemStore implements Store {
   }
   async waiting() { return [...this.items.values()].filter((x) => x.announce && !x.done).map((x) => x.item); }
   async announced(ids: string[]) { for (const i of ids) this.items.get(i)!.done = true; }
-  async open(): Promise<Listed[]> { return [...this.items.values()].map((x) => ({ ...x.item, firstSeen: new Date().toISOString() })); }
+  async open(): Promise<Listed[]> { return [...this.items.values()].map((x) => ({ ...x.item, foundAt: x.announce ? new Date().toISOString() : undefined })); }
   async subscribe(c: string) { const isNew = !this.subs.has(c); if (isNew) this.subs.set(c, { ...DEFAULT_SETTINGS }); return { settings: this.subs.get(c)!, isNew }; }
   async unsubscribe(c: string) { this.subs.delete(c); }
   async settings(c: string) { return this.subs.get(c) ?? { ...DEFAULT_SETTINGS }; }

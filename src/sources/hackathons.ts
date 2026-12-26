@@ -15,7 +15,7 @@ const devpost: Source = {
       [1, 2, 3, 4, 5].map((p) => getJson(`https://devpost.com/api/hackathons?status[]=open&status[]=upcoming&order_by=recently-added&page=${p}`)),
     );
     return pages.flatMap((d) => d.hackathons as Json[]).filter((h) => !h.invite_only).map((h): Item => {
-      const prize = strip(h.prize_amount);
+      const prize = strip(h.prize_amount).replace(/^\$(?=[A-Z])/, ''); // "$CAD 1,050"
       const place = clean(h.displayed_location?.location);
       return {
         id: `devpost:${h.id}`, source: 'devpost', kind: 'hackathon', title: clean(h.title), url: h.url, org: clean(h.organization_name),
@@ -148,7 +148,7 @@ const hacklist: Source = {
       return {
         id: `hacklist:${h.id}`, source: 'hacklist', kind: 'hackathon', title: clean(h.title), url: h.applyUrl || `https://www.hacklist.io${h.href}`, org: clean(h.organizer),
         topics: cat === 'both' ? ['ai', 'web3'] : cat === 'ai' || cat === 'web3' ? [cat] : topicsOf(h.title, h.description),
-        prize: clean(h.amount) || undefined, deadline: h.deadline ? iso(`${String(h.deadline).slice(0, 10)}T23:59:00Z`) : undefined, launchedAt: iso(h.createdAt),
+        prize: /\d/.test(h.amount ?? '') ? clean(h.amount) : undefined, deadline: h.deadline ? iso(`${String(h.deadline).slice(0, 10)}T22:59:00Z`) : undefined, launchedAt: iso(h.createdAt),
         online: h.format ? /online|virtual|hybrid/i.test(h.format) : undefined, place: clean(h.location) || clean(h.format) || undefined,
       };
     });

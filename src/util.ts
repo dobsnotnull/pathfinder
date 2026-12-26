@@ -27,13 +27,13 @@ export function iso(v: unknown): string | undefined {
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
-/** The last day in texts such as "Dec 22 - 26, 2026", "Nov 30, 2026 – Jan 31, 2027" or "Dec 3rd – Dec 10th, 2026". */
+/** The end of the last day (22:59 UTC, so that it is still that day in Lagos and Europe) in texts such as "Dec 22 - 26, 2026", "Nov 30, 2026 – Jan 31, 2027" or "Dec 3rd – Dec 10th, 2026". */
 export function rangeEnd(text: string): string | undefined {
   const year = text.match(/\b20\d\d\b/g)?.at(-1);
   const month = text.toLowerCase().match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*/g)?.at(-1);
   const day = text.replace(/\b20\d\d\b/g, '').match(/\b\d{1,2}(?=(?:st|nd|rd|th)?\b)/g)?.at(-1);
   if (!year || !month || !day) return undefined;
-  return new Date(Date.UTC(Number(year), MONTHS.indexOf(month.slice(0, 3)), Number(day), 23, 59)).toISOString();
+  return new Date(Date.UTC(Number(year), MONTHS.indexOf(month.slice(0, 3)), Number(day), 22, 59)).toISOString();
 }
 
 const SIGNS: Record<string, string> = { USD: '$', USDC: '$', USDT: '$', USDG: '$', EUR: '€', GBP: '£', INR: '₹' };
