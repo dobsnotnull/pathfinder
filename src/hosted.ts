@@ -93,10 +93,19 @@ export async function startHosted(bot: Bot, o: HostedOptions) {
     });
   });
   await new Promise<void>((ok) => server.listen(Number(process.env.PORT || 3000), ok));
-  await bot.api.setWebhook(`${hostedUrl().replace(/\/$/, '')}/telegram`, {
-    secret_token: secret,
-    allowed_updates: o.allowedUpdates ?? ['message', 'callback_query'],
-  });
-  console.log(`[hosted] @${bot.botInfo.username} on webhook`);
-  return { stop: () => { clearTimeout(timer); server.close(); }, idle: () => last };
+  // Telegram sometimes can't resolve the address, and a failed try clears the webhook it had. So leave a good one
+  // alone, and keep trying a bad one while the bot does its other work.
+  const url = `${hostedUrl().replace(/\/$/, '')}/telegram`;
+  let retry: NodeJS.Timeout | undefined;
+  const connect = async (wait: number) => {
+    try {
+      if ((await bot.api.getWebhookInfo()).url !== url) await bot.api.setWebhook(url, { secret_token: secret, allowed_updates: o.allowedUpdates ?? ['message', 'callback_query'] });
+      console.log(`[hosted] @${bot.botInfo.username} on webhook`);
+    } catch (e) {
+      console.error('[hosted] webhook not set, trying again:', e instanceof Error ? e.message : e);
+      retry = setTimeout(() => void connect(Math.min(wait * 2, 120_000)), wait);
+    }
+  };
+  await connect(5_000);
+  return { stop: () => { clearTimeout(timer); clearTimeout(retry); server.close(); }, idle: () => last };
 }
