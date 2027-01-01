@@ -16,6 +16,10 @@ export function topicsOf(...text: (string | undefined | null)[]): Topic[] {
 export const withTopic = (base: Topic, ...text: (string | undefined | null)[]): Topic[] =>
   [...new Set<Topic>([base, ...topicsOf(...text).filter((t) => t !== 'other')])];
 
+/** Security contests (CTFs, bug hunts, audits) are left out. "Builder bounty" and "AI safety" are not security. */
+const SECURITY = /cyber|infosec|\b(security|\w*ctf|capture the flag|bug[ -](?:hunt\w*|bount\w*)|pen-?test\w*|penetration test\w*|ethical hack\w*|red[ -]team\w*|audit(?:s|ors?|ing)?|malware|exploits?)\b/i;
+export const isSecurity = (title: string) => SECURITY.test(title);
+
 export const clean = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim();
 
 export function iso(v: unknown): string | undefined {
@@ -46,15 +50,8 @@ export function money(amount: unknown, currency = 'USD'): string | undefined {
   return sign ? `${sign}${s}` : `${s} ${currency}`;
 }
 
-const upTo = (s: string | undefined) => (s ? `up to ${s}` : undefined);
-export const maxReward = (amount: unknown, currency?: string) => upTo(money(amount, currency));
-
 /** For spotting the same event on two sites. */
 export const normTitle = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '');
-
-/** A program's company name, without the words every platform adds to it. */
-export const normProgram = (s: string) =>
-  normTitle(s.replace(/\b(managed|marketplace|public|private|official|bug|bounty|bbp|vdp|program(me)?|engagement|vulnerability|disclosure|inc|ltd|llc)\b/gi, ' ')) || normTitle(s);
 
 export function normUrl(u: string): string {
   try {

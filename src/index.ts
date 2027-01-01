@@ -37,7 +37,6 @@ async function checkIfDue() {
 
 await bot.api.setMyCommands([
   { command: 'hackathons', description: 'Open hackathons' },
-  { command: 'bounties', description: 'Newest bug bounties and audits' },
   { command: 'closing', description: 'Ending in the next 7 days' },
   { command: 'settings', description: 'Choose what you get' },
   { command: 'sources', description: 'The sites I check' },

@@ -8,7 +8,7 @@ import { currentSlot, partOfDay } from '../src/slots.js';
 import { parseDoraHacks, parseMlh } from '../src/sources/hackathons.js';
 import { sources } from '../src/sources/index.js';
 import { DEFAULT_SETTINGS, type Item } from '../src/types.js';
-import { money, normProgram, rangeEnd, topicsOf } from '../src/util.js';
+import { isSecurity, money, rangeEnd, topicsOf } from '../src/util.js';
 
 const base: Item = { id: 'devpost:1', source: 'devpost', kind: 'hackathon', title: 'T', url: 'https://x.test/a', topics: ['ai'] };
 
@@ -40,11 +40,15 @@ test('topics need whole words', () => {
   expect(topicsOf('Ethics in Games')).toEqual(['other']);
 });
 
-test('money and program names', () => {
+test('money', () => {
   expect(money('250000')).toBe('$250,000');
   expect(money('100.000', 'EUR')).toBe('€100');
   expect(money(0)).toBeUndefined();
-  expect(normProgram('Acme Managed Bug Bounty Engagement')).toBe(normProgram('ACME'));
+});
+
+test('security contests are told apart from the rest', () => {
+  for (const t of ['CyberSecurity Innovation Challenge 2.0', 'QuillCTF January 2027', 'Doomsday Protocol CTF', 'Bug Hunt & Code Auditor', 'Frontier Security Hackathon']) expect(isSecurity(t), t).toBe(true);
+  for (const t of ['Testnet Builder Bounty', 'Physical AI Behavioral Safety Challenge', 'BNB Privacy Hackathon', 'AI Agents']) expect(isSecurity(t), t).toBe(false);
 });
 
 test('DoraHacks feed', () => {
@@ -68,7 +72,6 @@ test('objects in a Next.js page, split across pushes', () => {
 test('settings decide what a chat gets', () => {
   expect(wants(DEFAULT_SETTINGS, { ...base, topics: ['other'] })).toBe(false);
   expect(wants({ ...DEFAULT_SETTINGS, irl: false }, { ...base, online: false })).toBe(false);
-  expect(wants({ ...DEFAULT_SETTINGS, irl: false }, { ...base, kind: 'bounty' })).toBe(true);
 });
 
 test('site text is escaped and long digests are split', () => {
@@ -83,12 +86,12 @@ test('site text is escaped and long digests are split', () => {
 
 test('source names are unique', () => expect(new Set(sources.map((s) => s.name)).size).toBe(sources.length));
 
-test('lists: no repeats, newest programs first, unknown dates last', () => {
-  const b = (id: string, more: Partial<Listed>): Listed => ({ ...base, id, source: id.split(':')[0]!, url: `https://x.test/${id}`, title: id, kind: 'bounty', ...more });
-  const all = [b('hackerone:old', {}), b('immunefi:dec', { launchedAt: '2026-12-17T00:00:00Z' }), b('hackerone:fresh', { foundAt: '2026-12-26T00:00:00Z' })];
-  expect(pick(all, 'bounties', DEFAULT_SETTINGS).map((i) => i.id)).toEqual(['hackerone:fresh', 'immunefi:dec', 'hackerone:old']);
-  const h = [b('hacklist:1', { kind: 'hackathon', title: 'Neuro AI!' }), b('devpost:1', { kind: 'hackathon', title: 'NeuroAI' })];
-  expect(pick(h, 'hackathons', DEFAULT_SETTINGS).map((i) => i.id)).toEqual(['devpost:1']);
+test('lists: no repeats, closest deadline first, no deadline last', () => {
+  const h = (id: string, more: Partial<Listed>): Listed => ({ ...base, id, source: id.split(':')[0]!, url: `https://x.test/${id}`, title: id, ...more });
+  const all = [h('devpost:open', {}), h('devpost:late', { deadline: '2099-02-01T00:00:00Z' }), h('devpost:soon', { deadline: '2099-01-01T00:00:00Z' })];
+  expect(pick(all, 'hackathons', DEFAULT_SETTINGS).map((i) => i.id)).toEqual(['devpost:soon', 'devpost:late', 'devpost:open']);
+  const same = [h('hacklist:1', { title: 'Neuro AI!' }), h('devpost:1', { title: 'NeuroAI' })];
+  expect(pick(same, 'hackathons', DEFAULT_SETTINGS).map((i) => i.id)).toEqual(['devpost:1']);
 });
 
 test('a price that React escaped reads normally', () => {

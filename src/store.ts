@@ -68,7 +68,7 @@ export class PgStore implements Store {
   async sourceFailed(name: string, error: string) {
     await this.q('insert into sources (name, last_error) values ($1, $2) on conflict (name) do update set last_error = excluded.last_error', [name, error.slice(0, 200)]);
   }
-  known() { return this.q<Known>(`select id, source, kind, data->>'title' as title, data->>'url' as url from items`); }
+  known() { return this.q<Known>(`select id, source, kind, data->>'title' as title, data->>'url' as url from items where kind = 'hackathon'`); }
   async save(items: { item: Item; announce: boolean }[]) {
     if (!items.length) return;
     await this.q(`insert into items (id, source, kind, data, announce)
@@ -76,12 +76,12 @@ export class PgStore implements Store {
       on conflict (id) do update set data = excluded.data, last_seen = now()`, [JSON.stringify(items)]);
   }
   async waiting() {
-    return (await this.q<{ data: Item }>(`select data from items where announce and announced_at is null order by first_seen, id`)).map((r) => r.data);
+    return (await this.q<{ data: Item }>(`select data from items where kind = 'hackathon' and announce and announced_at is null order by first_seen, id`)).map((r) => r.data);
   }
   async announced(ids: string[]) { await this.q('update items set announced_at = now() where id = any($1)', [ids]); }
   async open() {
     const r = await this.q<{ data: Item; first_seen: Date; announce: boolean }>(`select i.data, i.first_seen, i.announce from items i join sources s on s.name = i.source
-      where i.last_seen >= s.last_ok - interval '5 minutes'
+      where i.kind = 'hackathon' and i.last_seen >= s.last_ok - interval '5 minutes'
         and (i.data->>'deadline' is null or (i.data->>'deadline')::timestamptz > now())`);
     return r.map((x) => ({ ...x.data, foundAt: x.announce ? x.first_seen.toISOString() : undefined }));
   }

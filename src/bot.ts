@@ -8,10 +8,10 @@ import type { Item, Settings } from './types.js';
 
 const PER_PAGE = 6;
 const YEAR = 365 * 86_400_000;
-type View = 'hackathons' | 'bounties' | 'closing';
+type View = 'hackathons' | 'closing';
 
 const SWITCHES: [keyof Settings, string][] = [
-  ['ai', '🤖 AI hackathons'], ['web3', '⛓ Web3 hackathons'], ['other', '🧩 Other hackathons'], ['irl', '📍 In-person events'], ['bounty', '🐞 Bug bounties'], ['audit', '🔍 Audit contests'],
+  ['ai', '🤖 AI hackathons'], ['web3', '⛓ Web3 hackathons'], ['other', '🧩 Other hackathons'], ['irl', '📍 In-person events'],
 ];
 
 /** The organiser's own page comes before an aggregator's copy. */
@@ -27,14 +27,12 @@ export const pick = (all: Listed[], view: View, s: Settings, now = Date.now()): 
     return true;
   });
   if (view === 'closing') return mine.filter((i) => end(i) - now < 7 * 86_400_000).sort((a, b) => end(a) - end(b));
-  if (view === 'bounties') return mine.filter((i) => i.kind !== 'hackathon').sort((a, b) => born(b).localeCompare(born(a)));
   // Without a deadline, an old one is most likely over.
-  return mine.filter((i) => i.kind === 'hackathon' && (i.deadline || !born(i) || now - Date.parse(born(i)) < YEAR)).sort((a, b) => (end(a) === end(b) ? 0 : end(a) - end(b)));
+  return mine.filter((i) => i.deadline || !born(i) || now - Date.parse(born(i)) < YEAR).sort((a, b) => (end(a) === end(b) ? 0 : end(a) - end(b)));
 };
 
 const TITLES: Record<View, [string, string]> = {
   hackathons: ['🏆 Open hackathons', 'No open hackathons match your /settings right now.'],
-  bounties: ['🐞 Bounties and audits, newest first', 'Nothing matches your /settings right now.'],
   closing: ['⏳ Closing in the next 7 days', 'Nothing you follow closes in the next 7 days.'],
 };
 
@@ -72,7 +70,7 @@ export function createBot(token: string, store: Store, o: { hours: number[]; tim
     if (!(await mayChange(ctx))) return;
     const { isNew } = await store.subscribe(String(ctx.chat.id));
     await ctx.reply(
-      `🧭 <b>${isNew ? 'Alerts are on.' : 'Alerts are already on.'}</b>\n\nI check ${sources.length} sites every day at ${times} for new AI and web3 hackathons, bug bounty programs and audit contests. If something is new, I message you. If nothing is, I stay quiet.\n\n/hackathons open now\n/bounties newest programs\n/closing ending this week\n/settings choose what you get\n/sources the sites I check\n/stop turn alerts off`,
+      `🧭 <b>${isNew ? 'Alerts are on.' : 'Alerts are already on.'}</b>\n\nI check ${sources.length} sites every day at ${times} for new AI and web3 hackathons. If something is new, I message you. If nothing is, I stay quiet.\n\n/hackathons open now\n/closing ending this week\n/settings choose what you get\n/sources the sites I check\n/stop turn alerts off`,
       html,
     );
   });
@@ -81,7 +79,7 @@ export function createBot(token: string, store: Store, o: { hours: number[]; tim
     await store.unsubscribe(String(ctx.chat.id));
     await ctx.reply('🔕 Alerts are off. Send /start to turn them back on.');
   });
-  for (const view of ['hackathons', 'bounties', 'closing'] as const) {
+  for (const view of ['hackathons', 'closing'] as const) {
     bot.command(view, async (ctx) => {
       const p = await page(String(ctx.chat.id), view, 0);
       await ctx.reply(p.text, { ...html, reply_markup: p.keys });
@@ -99,7 +97,7 @@ export function createBot(token: string, store: Store, o: { hours: number[]; tim
     });
     await ctx.reply(`<b>Sites I check</b>\n\n${lines.join('\n')}`, html);
   });
-  bot.command('help', (ctx) => ctx.reply('/hackathons, /bounties, /closing, /settings, /sources, /stop'));
+  bot.command('help', (ctx) => ctx.reply('/hackathons, /closing, /settings, /sources, /stop'));
 
   const redraw = async (work: () => Promise<unknown>) => {
     try {
@@ -108,7 +106,7 @@ export function createBot(token: string, store: Store, o: { hours: number[]; tim
       if (!(e instanceof GrammyError && e.description.includes('not modified'))) throw e;
     }
   };
-  bot.callbackQuery(/^(hackathons|bounties|closing):(\d+)$/, async (ctx) => {
+  bot.callbackQuery(/^(hackathons|closing):(\d+)$/, async (ctx) => {
     await ctx.answerCallbackQuery();
     if (!ctx.chat) return;
     const p = await page(String(ctx.chat.id), ctx.match[1] as View, Number(ctx.match[2]));

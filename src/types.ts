@@ -1,4 +1,4 @@
-export type Kind = 'hackathon' | 'bounty' | 'audit';
+export type Kind = 'hackathon';
 export type Topic = 'ai' | 'web3' | 'other';
 
 export interface Item {
@@ -14,7 +14,7 @@ export interface Item {
   /** ISO times. */
   startsAt?: string;
   deadline?: string;
-  /** When the site says the program was launched. Old ones are never announced as new. */
+  /** When the site says the event was launched. Old ones are never announced as new. */
   launchedAt?: string;
   online?: boolean;
   place?: string;
@@ -34,8 +34,6 @@ export interface Settings {
   web3: boolean;
   other: boolean;
   irl: boolean;
-  bounty: boolean;
-  audit: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { ai: true, web3: true, other: false, irl: true, bounty: true, audit: true };
+export const DEFAULT_SETTINGS: Settings = { ai: true, web3: true, other: false, irl: true };

@@ -1,14 +1,14 @@
 import { labelOf } from './sources/index.js';
-import type { Item, Kind, Settings } from './types.js';
+import type { Item, Settings } from './types.js';
 import { partOfDay } from './slots.js';
+import { isSecurity } from './util.js';
 
 const LIMIT = 4000;
 export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
 export function wants(s: Settings, i: Item): boolean {
-  if (i.kind === 'bounty') return s.bounty;
-  if (i.kind === 'audit') return s.audit;
+  if (isSecurity(i.title)) return false; // stored before these were left out
   if (i.online === false && !s.irl) return false;
   return i.topics.some((t) => s[t]);
 }
@@ -30,21 +30,16 @@ export function card(i: Item, tz: string, now = Date.now()): string {
   const facts = [
     i.prize && `💰 ${esc(cut(i.prize, 60))}`,
     i.deadline && `⏳ ${day(i.deadline, tz)} (${timeLeft(i.deadline, now)})`,
-    i.kind === 'hackathon' && i.place && `${i.online === false ? '📍' : '🌍'} ${esc(cut(i.place, 40))}`,
+    i.place && `${i.online === false ? '📍' : '🌍'} ${esc(cut(i.place, 40))}`,
   ].filter(Boolean).join(' · ');
-  const from = [i.kind === 'hackathon' && i.topics.map((t) => TAG[t]).filter(Boolean).join(' '), esc(labelOf(i.source))].filter(Boolean).join(' · ');
+  const from = [i.topics.map((t) => TAG[t]).filter(Boolean).join(' '), esc(labelOf(i.source))].filter(Boolean).join(' · ');
   return [title, facts, `<i>${from}</i>`].filter(Boolean).join('\n');
 }
-
-const HEAD: Record<Kind, string> = { hackathon: '🏆 Hackathons', bounty: '🐞 Bug bounties', audit: '🔍 Audit contests' };
 
 /** One check's finds, split where Telegram's message limit needs it. */
 export function digest(items: Item[], slot: string, tz: string, now = Date.now()): string[] {
   const blocks: string[] = [`🧭 <b>${partOfDay(slot)} check: ${items.length} new</b>`];
-  for (const kind of ['hackathon', 'bounty', 'audit'] as const) {
-    const list = items.filter((i) => i.kind === kind);
-    list.forEach((i, n) => blocks.push((n === 0 ? `<b>${HEAD[kind]}</b>\n\n` : '') + card(i, tz, now)));
-  }
+  items.forEach((i, n) => blocks.push((n === 0 ? '<b>🏆 Hackathons</b>\n\n' : '') + card(i, tz, now)));
   const out: string[] = [];
   for (const b of blocks) {
     const last = out.at(-1);

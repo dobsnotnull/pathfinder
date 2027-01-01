@@ -52,22 +52,19 @@ test('the same hackathon on two sites is announced once', async () => {
   expect(await waiting()).toEqual(['a:3']);
 });
 
-test('a company on a second bounty platform is news, on the self-hosted list it is not', async () => {
-  const s = [src('a'), src('b'), src('self-hosted')];
-  lists['self-hosted'] = [item('self-hosted:z', { kind: 'bounty', title: 'Zed' })];
-  lists.a = [item('a:acme', { kind: 'bounty', title: 'Acme Bug Bounty Program' })];
-  await scan(store, s);
-  lists.b = [item('b:acme', { kind: 'bounty', title: 'Acme' })];
-  lists['self-hosted'] = [item('self-hosted:acme', { kind: 'bounty', title: 'Acme' })];
-  await scan(store, s);
-  expect(await waiting()).toEqual(['b:acme']);
-});
-
-test('old programs and finished events are not announced', async () => {
+test('old and finished events are not announced', async () => {
   await scan(store, both);
   lists.a = [item('a:old', { launchedAt: '2020-01-01T00:00:00Z' }), item('a:over', { deadline: '2021-01-01T00:00:00Z' }), item('a:new', { launchedAt: new Date().toISOString() })];
   await scan(store, both);
   expect(await waiting()).toEqual(['a:new']);
+});
+
+test('security contests are never stored or announced', async () => {
+  await scan(store, both);
+  lists.a = [item('a:ctf', { title: 'QuillCTF January 2027' }), item('a:ok', { title: 'Testnet Builder Bounty' })];
+  await scan(store, both);
+  expect(await waiting()).toEqual(['a:ok']);
+  expect(store.items.has('a:ctf')).toBe(false);
 });
 
 const fakeBot = (send: (chat: string, text: string) => void) => ({ api: { sendMessage: async (c: string, t: string) => send(c, t) } }) as never;

@@ -1,10 +1,10 @@
 import { readSource } from './sources/index.js';
 import type { Known, Store } from './store.js';
 import type { Item, Source } from './types.js';
-import { normProgram, normTitle, normUrl } from './util.js';
+import { normTitle, normUrl } from './util.js';
 
 const DAY = 86_400_000;
-/** A program launched longer ago than this is only new to us, not new. */
+/** An event launched longer ago than this is only new to us, not new. */
 const STALE_DAYS = 45;
 const AT_ONCE = 5;
 
@@ -17,16 +17,13 @@ export class Seen {
   add(k: Known) {
     this.ids.add(k.id);
     this.urls.add(normUrl(k.url));
-    if (k.kind === 'hackathon') this.names.add(`h:${normTitle(k.title)}`);
-    if (k.kind === 'bounty') this.names.add(`b:${normProgram(k.title)}`);
+    this.names.add(normTitle(k.title));
   }
   has(i: Item) { return this.ids.has(i.id); }
   duplicate(i: Item) {
     // Hackathon sites sometimes link to their front page, which says nothing about which event it is.
     if (new URL(i.url).pathname.length > 1 && this.urls.has(normUrl(i.url))) return true;
-    if (i.kind === 'hackathon') return this.names.has(`h:${normTitle(i.title)}`);
-    // A company opening on a second platform is news. A company on a hand-kept list that a platform already has is not.
-    return i.source === 'self-hosted' && this.names.has(`b:${normProgram(i.title)}`);
+    return this.names.has(normTitle(i.title));
   }
 }
 

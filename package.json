@@ -1,7 +1,7 @@
 {
   "name": "pathfinder",
   "version": "1.0.0",
-  "description": "Telegram bot that alerts you to new AI & web3 hackathons, bug bounty programs and audit contests",
+  "description": "Telegram bot that alerts you to new AI & web3 hackathons",
   "type": "module",
   "private": true,
   "license": "MIT",
